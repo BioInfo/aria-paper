@@ -23,7 +23,6 @@ import uuid
 
 from .pool import PoolEntry
 
-
 # Heuristic error-classification table. Production deployments extend this
 # with domain-specific failure modes (OOM, NaN-loss, data-loader hang, etc).
 FAILURE_CLASSIFIERS: dict[str, str] = {
@@ -34,6 +33,7 @@ FAILURE_CLASSIFIERS: dict[str, str] = {
     "nan": "nan_loss",
     "yaml": "malformed_pool_entry",
     "module not found": "dependency_drift",
+    "no module named": "dependency_drift",
     "permission denied": "io_failure",
     "no such file": "io_failure",
     "timeout": "timeout",

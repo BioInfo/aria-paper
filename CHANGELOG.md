@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented here. Format roughly follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning roughly follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `Pool.archive()` left the finished entry in `pool/active/`, so `run_loop()` picked the same entry again.
+- Python's "No module named ..." error is classified as `dependency_drift`.
+- `aria-status.py` skips over later DEBUG commits when it looks for the commit that decides whether a DEBUG healed, as its docstring says.
+
+### Added
+
+- `tests/test_kernel.py`.
+
+These changes don't touch the files in `evidence/`, and nothing in `evidence/` is computed by this code.
+
 ## [0.1.0] — 2026-05-16
 
 ### Added

@@ -50,9 +50,9 @@ The publisher writes structured manuscript-draft sections (abstract, methods, re
 
 The human-injected channel is the simplest. It accepts any of:
 
-- A new pool entry (`type: pool_entry`) — the producer's intake routine ingests it into `pool/active/`.
-- A reference (`type: reference`) — a URL + summary that the next HYPOTHESIZE pass should consider.
-- A correction (`type: correction`) — an explicit override on a recent producer commit (e.g. "the AUC in `exp_337` was reported at 0.748 but should be 0.751"). Production corrections are rare but high-signal.
+- A new pool entry (`type: pool_entry`): the producer's intake routine ingests it into `pool/active/`.
+- A reference (`type: reference`): a URL + summary that the next HYPOTHESIZE pass should consider.
+- A correction (`type: correction`): an explicit override on a recent producer commit (e.g. "the AUC in `exp_337` was reported at 0.748 but should be 0.751"). Production corrections are rare but high-signal.
 
 ### `to_critic/result_<experiment_id>_<timestamp>.yaml`
 
@@ -79,11 +79,11 @@ The critic polls `to_critic/`, dispatches against the result, and writes back in
 
 The deployed system uses different polls per channel:
 
-- `from_critic/` — 30 minutes (low volume, latency-tolerant)
-- `from_publisher/` — 30 minutes
-- `from_human/` — 5 minutes (operator may want fast turnaround)
-- `to_critic/` (critic polling producer) — 5 minutes (fast pickup of completed results)
+- `from_critic/`: 30 minutes (low volume, latency-tolerant)
+- `from_publisher/`: 30 minutes
+- `from_human/`: 5 minutes (operator may want fast turnaround)
+- `to_critic/` (critic polling producer): 5 minutes (fast pickup of completed results)
 
-## Honest mechanism note
+## How the publisher channel worked
 
-In the deployed system, the publisher's `from_publisher/` content was **forwarded into the producer's session-level guidance by the principal architect** rather than being auto-consumed by the producer's prompt builder. A fully-automated consumption path was scoped but not implemented during the operational window; closing it is future work (§9.1 of the paper).
+In the deployed system, the publisher's `from_publisher/` content was **forwarded into the producer's session-level guidance by the principal architect** rather than being auto-consumed by the producer's prompt builder. A fully-automated consumption path was scoped but not implemented during the operational window. That is future work (§9.1 of the paper).

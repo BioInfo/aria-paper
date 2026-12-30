@@ -1,6 +1,6 @@
 # The Verb Kernel
 
-This document is the reference for which verbs are valid in an ARIA instance and how to extend them.
+Which verbs are valid in an ARIA instance, and how to add your own.
 
 ## Universal-5 (kernel verbs)
 
@@ -18,7 +18,7 @@ Commit subjects use `[VERB]` brackets so the verb is greppable from the git log.
 
 ## Extension verbs
 
-Instances register additional verbs for their domain. Extensions augment the universal-5 — they do not replace it. A few canonical extension verbs from the deployed instances:
+Instances register additional verbs for their domain. They add to the universal-5 and do not replace it. Some extension verbs from the deployed instances:
 
 | Verb        | Stage        | Used in                       |
 |-------------|--------------|-------------------------------|
@@ -62,7 +62,7 @@ Registration raises `ValueError` if the name shadows a kernel verb. The verb nam
 
 A few conventions production deployments follow:
 
-- **One verb per commit subject.** Don't combine `[DESIGN+RUN]` — split into two commits. This is what makes the verb-distribution analysis tractable.
+- **One verb per commit subject.** Don't combine `[DESIGN+RUN]`. Split it into two commits. This is what makes the verb-distribution analysis tractable.
 - **DEBUG is terminal.** A DEBUG commit closes a session. The recovery entry it writes will be picked up by the next session.
 - **PROMOTE is producer-side.** A producer commits `[PROMOTE]` when a completed result is promoted to a tier-2 manuscript draft.
-- **CRITIQUE is critic-side.** The producer never emits `[CRITIQUE]` — that comes from the cross-model critic agent.
+- **CRITIQUE is critic-side.** The producer never emits `[CRITIQUE]`. That comes from the cross-model critic agent.

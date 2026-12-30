@@ -1,8 +1,8 @@
 # Examples
 
-This directory holds runnable examples that exercise the kernel. The reference release ships with **structural** examples — they show how to wire your own runners and LLM clients into the kernel without requiring any specific cloud account, model provider, or scientific dataset.
+Snippets that show how to run the kernel and connect your own runners and LLM clients. You don't need a cloud account, a model provider or a dataset for the first one.
 
-## 0. Hello flywheel
+## 0. The smallest loop
 
 The smallest possible loop. Creates a pool, scores one entry, runs one full flywheel cycle with the reference (noop) backends:
 
@@ -47,7 +47,7 @@ result = dispatch(some_entry, local=MyLocalScreen(), cloud=MyCloudRunner())
 
 ## 2. Plug in a cross-model critic
 
-The architectural commitment is that the critic runs a *different* model family from the producer. Implement the `CriticClient` Protocol with your LLM SDK of choice:
+In the paper, the critic runs a *different* model family from the producer. Implement the `CriticClient` Protocol with your LLM SDK of choice:
 
 ```python
 from kernel.critique import CriticClient, critique_result
@@ -72,21 +72,21 @@ It reports pool buckets, recent verb distribution, self-heal rate over the last 
 
 ## 4. Reproduce the replay-based ablations
 
-The replay procedure (paper Appendix E) operates on a snapshot of a deployed instance's commit log, pool YAML files, share artifacts, and cloud-run log. The algorithm is described in `docs/architecture.md` and is implemented for the reference kernel in `kernel/`; the production replay scripts live in a sibling private repository because they read the full corpus snapshot.
+The replay procedure (paper Appendix E) operates on a snapshot of a deployed instance's commit log, pool YAML files, share artifacts, and cloud-run log. The algorithm is described in Appendix E. The replay scripts are in a private repository because they read the full corpus snapshot.
 
 To replay against your own deployment, the inputs you need are:
 
-- `commits.jsonl` — git log dump with verb-tagged subjects
-- `pool/<bucket>/*.yaml` — pool state at end of window
-- `share/from_*/*.yaml` — IPC artifacts
-- `state/cloud_runs_log.csv` — cloud dispatch + completion records
+- `commits.jsonl`: git log dump with verb-tagged subjects
+- `pool/<bucket>/*.yaml`: pool state at end of window
+- `share/from_*/*.yaml`: IPC artifacts
+- `state/cloud_runs_log.csv`: cloud dispatch + completion records
 
 Pre-built replay outputs from the case-study deployment are in [`evidence/replay_ablations.json`](../evidence/replay_ablations.json) and [`evidence/debug_recovery.csv`](../evidence/debug_recovery.csv).
 
-## What's intentionally not here
+## What's not here
 
 - A production-grade LLM dispatcher (use your provider's SDK).
 - A production cloud-runner (use your preemptible-GPU provider's API).
-- A scientific-domain training template (these are domain-specific by construction).
+- A scientific-domain training template (these depend on your domain).
 
-If you build one of these and want to point at it from this repo, open a PR — see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+If you build one of these and want to point at it from this repo, open a PR. See [`CONTRIBUTING.md`](../CONTRIBUTING.md).

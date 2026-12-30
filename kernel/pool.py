@@ -65,7 +65,7 @@ class PoolEntry:
     parents: list[str] = field(default_factory=list)
     meta: dict[str, Any] = field(default_factory=dict)
 
-    def design(self) -> "PoolEntry":
+    def design(self) -> PoolEntry:
         """Run the DESIGN verb against this entry.
 
         In production this calls the producer LLM with a DESIGN persona to
@@ -132,9 +132,9 @@ class Pool:
         error: str | None = None,
     ) -> None:
         """Move an entry to a terminal bucket, optionally attaching findings."""
-        old_path = self.root / entry.status / f"{entry.idea_id}.yaml"
-        if old_path.exists():
-            old_path.unlink()
+        # DESIGN changes entry.status without moving the file, so look in every bucket.
+        for bucket in self.BUCKETS:
+            (self.root / bucket / f"{entry.idea_id}.yaml").unlink(missing_ok=True)
         entry.status = status
         if analysis is not None:
             entry.meta["analysis"] = analysis

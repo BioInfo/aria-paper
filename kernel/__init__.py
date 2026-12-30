@@ -21,13 +21,13 @@ for the universal-5 verb registry.
 """
 from __future__ import annotations
 
-from .pool import Pool, PoolEntry
-from .verbs import VERB_KERNEL, Verb, register_verb
-from .score import score_entry
-from .execute import dispatch
 from .analyze import analyze_result
 from .critique import critique_result
+from .execute import dispatch
+from .pool import Pool, PoolEntry
+from .score import score_entry
 from .self_heal import handle_failure, recovery_entry
+from .verbs import VERB_KERNEL, Verb, register_verb
 
 __all__ = [
     "Pool",

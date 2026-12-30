@@ -1,10 +1,10 @@
 # ARIA Architecture
 
-This document is a self-contained companion to §3 of the paper. It describes the six flywheel stages, the universal-5 verb kernel, the weighted-pool data structure, the cross-agent IPC protocol, and the self-healing path.
+This goes with §3 of the paper. It covers the six flywheel stages, the universal-5 verb kernel, the weighted-pool data structure, the cross-agent IPC protocol, and the self-healing path.
 
 ## 1. The Flywheel
 
-ARIA's central abstraction is a six-stage loop that every agent instance runs continuously:
+Every agent instance runs this six-stage loop continuously:
 
 ```
        ┌─────────┐
@@ -50,7 +50,7 @@ See [`kernel/verbs.py`](../kernel/verbs.py) for the registry implementation.
 
 ## 3. The Pool
 
-The pool is the single shared data structure the flywheel rotates around. It holds an entry's full lifecycle: `active → designed → running → completed → critiqued → archived` (or `failed`, `blocked`, `culled`).
+The pool is the queue of ideas that every stage reads from or writes to. It holds an entry's full lifecycle: `active → designed → running → completed → critiqued → archived` (or `failed`, `blocked`, `culled`).
 
 Pool entries are scored by a composite of feasibility × novelty × impact. The score determines pick order. Production scoring uses domain bonuses for under-served research areas and a recency decay to prevent old high-scoring entries from crowding out fresh ideas.
 
@@ -72,7 +72,7 @@ share/
 └── to_critic/        ← producer writes completed experiments here for critic pickup
 ```
 
-The IPC protocol is intentionally schemaless at the directory level — every channel is a directory of YAML files keyed by timestamp + content hash. Agents poll on a configurable interval (the deployed system used 30-minute polls for low-volume channels and 5-minute polls for high-volume ones).
+Every channel is a directory of YAML files keyed by timestamp + content hash. The directories themselves have no schema. Agents poll on a configurable interval (the deployed system used 30-minute polls for low-volume channels and 5-minute polls for high-volume ones).
 
 See [`docs/ipc-protocol.md`](ipc-protocol.md) for the schemas of each channel.
 
@@ -88,7 +88,7 @@ The economic rationale (§7.1 of the paper): preemptible cloud at high attrition
 
 ## 6. Self-Healing (DEBUG)
 
-DEBUG is what makes multi-month operation possible. The verb:
+DEBUG is how an instance keeps running for months. The verb:
 
 1. **Classifies** the failure into a known mode (preempt, OOM, NaN loss, dependency drift, malformed YAML, network error, timeout, unknown).
 2. **Writes a recovery pool entry** that inherits the failed entry's domain and parent chain, annotates the failure mode, and proposes a concrete next step.
@@ -96,20 +96,20 @@ DEBUG is what makes multi-month operation possible. The verb:
 
 The deployed system emitted 321 DEBUG verb commits over 50 days. **314 of them (97.8%) self-healed** before any operator commit. Median recovery latency was 8.3 minutes. The seven that required operator intervention all clustered in weeks 2-3 and triggered structural code changes that closed underlying architectural gaps; from week 4 onward the self-heal rate was 100% across 206 events and 28 days.
 
-The architectural reading: DEBUG is what shifts the operator's role from "fix every error" to "occasionally close a structural gap that DEBUG correctly surfaced as unrecoverable."
+With DEBUG in place, the operator no longer fixes every error. They step in now and then to close a structural gap that DEBUG correctly reported as unrecoverable.
 
 See [`kernel/self_heal.py`](../kernel/self_heal.py) for the reference implementation and [`evidence/debug_recovery.csv`](../evidence/debug_recovery.csv) for the per-event data.
 
 ## 7. Cross-Model Critique
 
-The critic agent runs a **different model family** from the producer. This is a deliberate architectural choice, not a budget compromise: same-family critique produces higher PASS rates by training-data correlation, which defeats the purpose. The deployed system paired Kimi K2 producer with GLM-5 critic.
+The critic agent runs a **different model family** from the producer. Budget wasn't the reason. Same-family critique produces higher PASS rates by training-data correlation, which defeats the purpose. The deployed system paired Kimi K2 producer with GLM-5 critic.
 
 The critic emits one of four verdicts:
 
-- **PASS** — no issues found; result is usable.
-- **WARNING** — usable with caveats (calibration, scope, missing controls).
-- **FLAG** — usable only after fix; a follow-up pool entry is suggested.
-- **INFO** — meta-observation about the system, not the result itself.
+- **PASS**: no issues found; result is usable.
+- **WARNING**: usable with caveats (calibration, scope, missing controls).
+- **FLAG**: usable only after fix; a follow-up pool entry is suggested.
+- **INFO**: meta-observation about the system, not the result itself.
 
 Verdicts flow to the producer through the IPC channel `share/from_critic/`. The producer's next iteration picks up verdicts as pool inputs, weighting FLAG and WARNING higher than PASS for follow-up scoring.
 
@@ -121,7 +121,7 @@ See [`kernel/critique.py`](../kernel/critique.py).
 
 The architecture has two intentional places for a human:
 
-- **Human on the loop (monitoring).** Light-touch flywheel health checks through command-line status skills like [`tools/aria-status.py`](../tools/aria-status.py). Pool sizes, recent commit verbs, last successful cloud run, critique queue depth. Operational work, measured in minutes per check-in. Fades as the loop matures.
-- **Human in the loop (steering).** Feeding ideas, references, and forwarded artifacts into the same weighted pool that holds auto-generated entries. The pool entry is the only interface; once a human-injected entry lands in the pool it is indistinguishable from an auto-generated one.
+- **Human on the loop (monitoring).** Quick health checks with a command-line tool like [`tools/aria-status.py`](../tools/aria-status.py). Pool sizes, recent commit verbs, last successful cloud run, critique queue depth. Operational work, measured in minutes per check-in. Fades as the loop matures.
+- **Human in the loop (steering).** Feeding ideas, references, and forwarded artifacts into the same weighted pool that holds auto-generated entries. The pool entry is the only interface. Once a human's entry lands in the pool it is indistinguishable from an auto-generated one.
 
 The paper reports operator-commit cadence dropping from 287 commits in setup weeks 1-3 to 4 commits across mature weeks 4-7 (three consecutive zero-operator weeks against 5,196 autonomous commits), confirming that both roles can scale down without scaling out the system.

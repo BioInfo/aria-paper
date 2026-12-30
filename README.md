@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="assets/banner.png" alt="ARIA — Sustained Autonomous Research Agents in Biomedicine" width="100%">
+<img src="assets/banner.png" alt="ARIA: Sustained Autonomous Research Agents in Biomedicine" width="100%">
 
 <br/>
 
 # ARIA
 
-**A multi-agent research flywheel for multi-month autonomous scientific discovery.**
+**Companion code for our preprint on LLM research agents that run on their own for months. For people reading the paper or building a similar agent.**
 
-Paper companion code for the preprint:
+The preprint:
 *"Sustained Autonomous Research Agents in Biomedicine: ARIA, an 18-Week Multi-Domain Deployment, and a Cross-Platform Retinal Biomarker Result"*
 (Johnson & Bedworth, 2026). DOI: [10.5281/zenodo.21383332](https://doi.org/10.5281/zenodo.21383332).
 
@@ -25,32 +25,27 @@ Paper companion code for the preprint:
 
 ## What is ARIA?
 
-ARIA is a flywheel architecture for running autonomous LLM-driven research agents over weeks and months, not minutes and hours. It combines:
+ARIA is a way to run LLM research agents on their own for weeks and months. It has:
 
-- **A six-stage verb kernel** — `DESIGN → RUN → ANALYZE → CRITIQUE → DEBUG → PROMOTE` — that every agent instance shares.
-- **A weighted-pool idea queue** scored by `feasibility × novelty × impact`, with steering hooks for human-injected priorities.
-- **An adversarial cross-model critique layer** (a different model family from the producer) that runs autonomously against producer output and writes findings back into the pool.
-- **A hybrid local-then-cloud compute path** that screens ideas on a small local GPU before dispatching survivors to preemptible cloud GPUs.
-- **A `DEBUG`-driven self-healing path** that classifies execution failures, writes recovery pool entries, and lets the next iteration absorb the failure without operator intervention.
+- **A six-stage loop** that every agent instance shares: `DESIGN → RUN → ANALYZE → CRITIQUE → DEBUG → PROMOTE`.
+- **A queue of ideas** scored by `feasibility × novelty × impact`. People can add their own ideas to it.
+- **A critic from a different model family** that reviews the results without supervision and writes what it finds back into the queue.
+- **Local compute first, then cloud.** Ideas are screened on a small local GPU, and the ones that pass go to preemptible cloud GPUs.
+- **Recovery from failures.** `DEBUG` classifies a failure and writes a recovery entry, and the next iteration picks it up without an operator.
 
-Across an 18-week operational deployment of seven instances over four scientific domains, the deployed system produced 19,364 commits, roughly 17,800 autonomous sessions, and 1,028 inter-agent artifacts. The longest instance operated continuously for 50 days and **self-healed 97.8% of its own operational failures (median recovery 8.3 minutes)** without operator intervention. The full quantitative case is in the paper; the highlights are in [`evidence/`](evidence/).
+Over 18 weeks, seven instances working in four scientific domains produced 19,364 commits, roughly 17,800 autonomous sessions, and 1,028 inter-agent artifacts. The longest instance ran continuously for 50 days and **recovered from 97.8% of its own operational failures (median recovery 8.3 minutes)** without operator intervention. The full numbers are in the paper, and the main ones are in [`evidence/`](evidence/).
 
-## Why is this interesting?
+## The question
 
-Most long-horizon autonomous-agent benchmarks measure capability at fixed task-completion. ARIA targets a different question: **what does it take for a research agent to keep running on its own for months?** The answer in this paper is structural — a verb kernel small enough to be universal, an adversarial critique loop that another model runs without supervision, a self-healing path that absorbs the long tail of operational failures, and a cost model that lets a small lab afford to keep the lights on.
+We wanted to know **what it takes for a research agent to keep running on its own for months**. ARIA does it with a small set of verbs that every instance shares, a critic that another model runs, and a way to recover from failures, at a cost a small lab can afford.
 
-The architecture is reproducible on a small-lab budget. Total cloud compute spend across the 50-day case study was $86.92.
+Total cloud compute spend across the 50-day case study was $86.92.
 
 ## Scope
 
-This repository is a **reference implementation** of the kernel framework. It is the minimum surface area required to read the paper, reproduce the architectural claims at a structural level, and build your own ARIA-shaped agent on top of it.
+This repository is a **reference implementation**. It has enough code to follow the paper, check how the design fits together, and build your own agent on top of it.
 
-It is intentionally not:
-- a turn-key deployable research system,
-- the production code that ran the case studies in the paper (those live in private repos),
-- a benchmark harness or evaluation framework.
-
-If you are looking for the paper's evidence tables, the replay-based ablations, and the sanitized verb/timeline metrics, see [`evidence/`](evidence/).
+The production code that ran the case studies is in private repos. To run real experiments you have to supply your own LLM client and compute. There is no benchmark here.
 
 ## Repository layout
 
@@ -65,7 +60,7 @@ aria-paper/
 ├── assets/
 │   └── banner.png               README hero image
 ├── docs/
-│   ├── architecture.md          system architecture + six-stage flywheel
+│   ├── architecture.md          how the system fits together
 │   ├── ipc-protocol.md          share/ directory protocol between agents
 │   └── verb-kernel.md           the universal-5 verb kernel + extensions
 ├── kernel/
@@ -80,12 +75,15 @@ aria-paper/
 ├── personas/
 │   └── aria-template.md         sanitized agent prompt template
 ├── tools/
-│   └── aria-status.py           sanitized status skill (CLI)
+│   └── aria-status.py           status report for a running instance
+├── tests/
+│   └── test_kernel.py           tests for the kernel and the status tool
 ├── evidence/
 │   ├── README.md                index of paper evidence files
 │   ├── metrics.json             per-instance summary metrics (sanitized)
 │   ├── verb_distribution.json   verb counts per instance
 │   ├── replay_ablations.json    counterfactual replay outputs
+│   ├── c1m2_age_bootstrap.json  statistics behind §5.4
 │   └── debug_recovery.csv       per-DEBUG-event recovery analysis
 └── examples/
     └── README.md                quickstart pointers
@@ -98,7 +96,7 @@ aria-paper/
 git clone https://github.com/BioInfo/aria-paper.git
 cd aria-paper
 
-# Set up Python environment (uses uv — fast, reproducible)
+# Set up Python environment (uses uv)
 uv venv && source .venv/bin/activate
 uv pip install -e .
 
@@ -112,15 +110,15 @@ ls evidence/
 ${PAGER:-less} docs/architecture.md
 ```
 
-The kernel modules are structured around the six flywheel stages and import each other through the verb registry in [`kernel/verbs.py`](kernel/verbs.py). Read [`docs/architecture.md`](docs/architecture.md) for the conceptual model before reading the code.
+The kernel modules follow the six stages, and the verbs are listed in [`kernel/verbs.py`](kernel/verbs.py). Read [`docs/architecture.md`](docs/architecture.md) before reading the code.
 
 ## Reproducing paper results
 
-The exact numbers in the paper are tied to production corpora that live in private repositories (sanitization is described in [`evidence/README.md`](evidence/README.md)). The release here exposes:
+The exact numbers in the paper come from production data in private repositories. [`evidence/README.md`](evidence/README.md) describes what was removed. This release has:
 
 - **Per-instance summary metrics** for the seven deployed agent instances (commit counts, verb distributions, session counts, artifact counts).
-- **Replay-based counterfactual ablations** — what the deployment would have looked like without DEBUG, without cross-model critique, or without the local-first compute filter. Run on the sanitized corpora via the replay script in [`kernel/`](kernel/).
-- **DEBUG recovery analysis** — the per-event paired data behind the 97.8% self-heal-rate claim in §3.5 of the paper.
+- **Replay-based counterfactual ablations**: what the deployment would have looked like without DEBUG, without cross-model critique, or without the local-first compute filter. These are the outputs. The replay scripts are in a private repository.
+- **DEBUG recovery analysis**: the per-event paired data behind the 97.8% self-heal-rate claim in §3.5 of the paper.
 
 The single largest scientific result in the paper (the cross-platform age-regression generalization claim in §5.4) uses per-subject prediction data from the partner-team research pipeline and is reproducible from the wave-1 SocialEyes manuscript artifacts; pointers in [`evidence/README.md`](evidence/README.md).
 
@@ -136,18 +134,18 @@ Zenodo. https://doi.org/10.5281/zenodo.21383332
 
 ## Contributing
 
-Issues and pull requests are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first; in particular, contributions that depend on private production data cannot be accepted without first being sanitized through the same pipeline described in [`evidence/README.md`](evidence/README.md).
+Issues and pull requests are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. We can't take contributions that depend on private production data unless they are sanitized the way [`evidence/README.md`](evidence/README.md) describes.
 
 ## License
 
-[Apache License 2.0](LICENSE) — see the file for full terms. Permissive enough for both academic and commercial use; you keep your modifications, we keep the warranty disclaimer.
+[Apache License 2.0](LICENSE). It allows academic and commercial use.
 
 ## Acknowledgments
 
-The architecture was designed and operated by the authors as a personal research practice; production deployments of the kernel against medical-imaging and pharmaceutical-research workloads are described in the paper at a system-metrics level.
+The authors designed and ran ARIA as a personal research practice. Production deployments of the kernel against medical-imaging and pharmaceutical-research workloads are described in the paper at a system-metrics level.
 
 ---
 
 <div align="center">
-<sub>Built on Claude Code, Kimi K2, GLM-5, and a handful of preemptible RTX 3090s. Apache 2.0. ✦</sub>
+<sub>Built on Claude Code, Kimi K2, GLM-5, and a handful of preemptible RTX 3090s. Apache 2.0.</sub>
 </div>

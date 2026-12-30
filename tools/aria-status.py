@@ -14,7 +14,7 @@ once self-healing has absorbed the failure modes (see paper §6.3).
 
 Usage:
     aria-status                  # current instance, last 50 commits
-    aria-status --instance se    # specific instance under ./instances/
+    aria-status --root path/to/instance   # another instance
     aria-status --n 200          # last 200 commits
     aria-status --json           # machine-readable output
 """
@@ -84,15 +84,13 @@ def self_heal_rate(root: Path, n: int) -> tuple[int, int, float]:
         if "[DEBUG]" not in subj:
             continue
         debug_total += 1
-        # Look at the previous (= more recent in git log) commit; if autonomous, healed
-        if i == 0:
-            continue
-        prev_subj = commits[i - 1][1]
+        # Walk toward newer commits to the first one that isn't DEBUG; if autonomous, healed
+        next_subj = next((s for _, s in reversed(commits[:i]) if "[DEBUG]" not in s), "")
         is_auto = (
-            "(autonomous)" in prev_subj
-            or "auto-commit" in prev_subj
-            or re.search(r"session-\d+", prev_subj, re.IGNORECASE)
-        ) and "[DEBUG]" not in prev_subj
+            "(autonomous)" in next_subj
+            or "auto-commit" in next_subj
+            or re.search(r"session-\d+", next_subj, re.IGNORECASE)
+        )
         if is_auto:
             healed += 1
     rate = (healed / debug_total) if debug_total else 0.0
